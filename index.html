@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nest Purge Invoicing</title>
+<meta name="description" content="Invoicing for Nest Purge Hygiene Services — create, print and track invoices.">
+<meta name="theme-color" content="#083628">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png" sizes="64x64">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nest Purge">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --shield:#0A6B47; --shield-2:#0C7E54; --accent:#0EA66A; --glow:#0FD47F;
+  --alert:#E53935; --alert-soft:#FDECEA;
+  --ink:#10241D; --muted:#5C7267; --line:#DBE5DE; --line-soft:#EAF1EC;
+  --bg:#F1F5F1; --surface:#FFFFFF; --field:#FFFFFF;
+  --rail:#083628; --rail-ink:#CFE6DB; --rail-ink-dim:#7FA797;
+  --radius:10px;
+  --pad-top: env(safe-area-inset-top, 0px);
+  --pad-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing:border-box;
+  padding-top: var(--pad-top);
+  padding-bottom: var(--pad-bottom);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --ink:#E6F0EA; --muted:#92A99E; --line:#25382F; --line-soft:#1B2A23;
+    --bg:#0B1411; --surface:#12201A; --field:#17261F;
+    --accent:#1FBE82; --alert:#FF6B5E; --alert-soft:#2B1714;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --ink:#E6F0EA; --muted:#92A99E; --line:#25382F; --line-soft:#1B2A23;
+  --bg:#0B1411; --surface:#12201A; --field:#17261F;
+  --accent:#1FBE82; --alert:#FF6B5E; --alert-soft:#2B1714;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{ -webkit-text-size-adjust:100%; scroll-padding-top: var(--pad-top); height:100%; }
+body{
+  margin:0; min-height:100%; background:var(--bg); color:var(--ink);
+  font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:15px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,p,figure{margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px}
+.money{font-variant-numeric:tabular-nums}
+
+/* ---------- shell ---------- */
+#app{display:grid; grid-template-columns:230px 1fr; min-height:100vh}
+.rail{
+  background:var(--rail); color:var(--rail-ink); padding:22px 14px;
+  display:flex; flex-direction:column; gap:26px; position:sticky; top:0; height:100vh;
+}
+.brand{display:flex; gap:11px; align-items:center; padding:0 6px}
+.brand img{width:34px; display:block}
+.brand .wm-name{font-weight:600; letter-spacing:.14em; font-size:13px; color:#fff; line-height:1.25}
+.brand .wm-name em{font-style:normal; color:var(--glow)}
+.brand .wm-sub{font-size:9.5px; letter-spacing:.2em; color:var(--rail-ink-dim); margin-top:3px}
+.navlist{display:flex; flex-direction:column; gap:2px}
+.navlist button{
+  display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+  background:none; border:0; color:var(--rail-ink); padding:9px 10px; border-radius:8px;
+  cursor:pointer; font-size:14.5px;
+}
+.navlist button:hover{background:rgba(255,255,255,.07)}
+.navlist button[aria-current="true"]{background:var(--shield-2); color:#fff; font-weight:500}
+.navlist svg{width:17px; height:17px; flex:none; stroke:currentColor; fill:none; stroke-width:1.6}
+.rail-foot{margin-top:auto; font-size:11.5px; color:var(--rail-ink-dim); padding:0 8px; line-height:1.45}
+
+.main{min-width:0; display:flex; flex-direction:column}
+.topbar{
+  position:sticky; top:var(--pad-top); z-index:12; background:var(--surface);
+  border-bottom:1px solid var(--line); padding:14px 26px;
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+}
+.topbar h1{font-size:19px; font-weight:600; letter-spacing:-.01em}
+.topbar .sub{color:var(--muted); font-size:13px}
+.topbar .spacer{flex:1}
+.pane{padding:24px 26px 60px; max-width:1040px; width:100%}
+
+/* ---------- controls ---------- */
+.btn{
+  display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line);
+  background:var(--surface); color:var(--ink); padding:9px 14px; border-radius:8px;
+  cursor:pointer; font-size:14px; font-weight:500;
+}
+.btn:hover{border-color:var(--muted)}
+.btn-primary{background:var(--shield); border-color:var(--shield); color:#fff}
+.btn-primary:hover{background:var(--shield-2); border-color:var(--shield-2)}
+.btn-danger{color:var(--alert); border-color:var(--line)}
+.btn-danger:hover{background:var(--alert-soft); border-color:var(--alert)}
+.btn-quiet{background:none; border-color:transparent; color:var(--muted); padding:7px 9px}
+.btn-quiet:hover{color:var(--ink); background:var(--line-soft); border-color:transparent}
+.btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}
+.btn-sm{padding:6px 10px; font-size:13px}
+
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius)}
+.panel + .panel{margin-top:18px}
+.panel-head{padding:15px 18px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px}
+.panel-head h2{font-size:15px; font-weight:600}
+.panel-head .spacer{flex:1}
+.panel-body{padding:18px}
+
+label.f{display:block; margin-bottom:14px}
+label.f > span{display:block; font-size:13px; color:var(--muted); margin-bottom:5px}
+input[type=text],input[type=tel],input[type=email],input[type=date],input[type=number],select,textarea{
+  width:100%; background:var(--field); border:1px solid var(--line); border-radius:8px;
+  padding:9px 11px; color:var(--ink);
+}
+textarea{resize:vertical; min-height:72px; line-height:1.5}
+input:focus,select:focus,textarea:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(14,166,106,.14)}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:0 16px}
+.grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:0 16px}
+.hint{font-size:12.5px; color:var(--muted); margin-top:-8px; margin-bottom:14px}
+.req{color:var(--alert)}
+
+/* ---------- dashboard ---------- */
+.ledger{display:flex; flex-wrap:wrap; border-bottom:1px solid var(--line)}
+.ledger > div{flex:1 1 150px; padding:16px 18px; border-right:1px solid var(--line)}
+.ledger > div:last-child{border-right:0}
+.ledger .k{font-size:12.5px; color:var(--muted)}
+.ledger .v{font-size:23px; font-weight:600; letter-spacing:-.02em; margin-top:3px}
+.chartwrap{padding:18px}
+.chartwrap svg{width:100%; height:auto; display:block; overflow:visible}
+.chart-col{fill:var(--shield-2)}
+.chart-col.now{fill:var(--glow)}
+.chart-base{stroke:var(--line); stroke-width:1}
+.chart-lab{fill:var(--muted); font-size:10.5px; text-anchor:middle}
+.chart-val{fill:var(--muted); font-size:10px; text-anchor:middle; font-variant-numeric:tabular-nums}
+
+/* ---------- lists ---------- */
+.rows{display:block}
+.row{
+  display:grid; grid-template-columns:132px 1fr 112px 120px auto; gap:12px; align-items:center;
+  padding:13px 18px; border-bottom:1px solid var(--line-soft); cursor:pointer;
+}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--line-soft)}
+.row .num{font-weight:500; font-variant-numeric:tabular-nums; font-size:13.5px}
+.row .who{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.row .who small{display:block; color:var(--muted); font-size:12px}
+.row .date{color:var(--muted); font-size:13px}
+.row .amt{text-align:right; font-weight:600}
+.row .act{display:flex; gap:4px}
+.empty{padding:46px 20px; text-align:center; color:var(--muted)}
+.empty strong{display:block; color:var(--ink); font-size:16px; font-weight:600; margin-bottom:6px}
+.empty .btn{margin-top:16px}
+.searchbar{padding:12px 18px; border-bottom:1px solid var(--line)}
+.searchbar input{max-width:340px}
+
+/* ---------- line items ---------- */
+.item{border:1px solid var(--line); border-radius:var(--radius); padding:14px; margin-bottom:12px; background:var(--field)}
+.item-top{display:flex; align-items:center; gap:10px; margin-bottom:12px}
+.seg{display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--surface)}
+.seg button{background:none; border:0; padding:7px 14px; cursor:pointer; font-size:13.5px; color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--shield); color:#fff; font-weight:500}
+.item-top .n{font-size:12.5px; color:var(--muted); margin-left:2px}
+.item-top .spacer{flex:1}
+.qtyrow{display:grid; grid-template-columns:110px 150px 1fr; gap:14px; align-items:end}
+.qtyrow .line-total{text-align:right; font-weight:600; padding-bottom:9px}
+.qtyrow .line-total small{display:block; font-weight:400; font-size:12px; color:var(--muted)}
+.totals{display:flex; justify-content:flex-end; padding:4px 2px 0}
+.totals table{border-collapse:collapse; min-width:260px}
+.totals td{padding:7px 0}
+.totals td:last-child{text-align:right; font-variant-numeric:tabular-nums; padding-left:30px}
+.totals .grand td{border-top:1px solid var(--line); font-size:19px; font-weight:700; padding-top:11px}
+.formfoot{display:flex; gap:10px; align-items:center; margin-top:20px; flex-wrap:wrap}
+.formfoot .spacer{flex:1}
+
+/* ---------- toast + confirm ---------- */
+#toast{
+  position:fixed; left:50%; transform:translateX(-50%) translateY(14px);
+  bottom:calc(86px + var(--pad-bottom)); background:var(--rail); color:#fff;
+  padding:11px 18px; border-radius:999px; font-size:14px; z-index:60;
+  opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease;
+}
+#toast.on{opacity:1; transform:translateX(-50%) translateY(0)}
+.overlay{
+  position:fixed; inset:0; background:rgba(8,30,22,.5); z-index:70;
+  display:flex; align-items:center; justify-content:center; padding:20px;
+}
+.overlay[hidden]{display:none}
+.dialog{background:var(--surface); border-radius:14px; padding:22px; max-width:400px; width:100%; border:1px solid var(--line)}
+.dialog h3{font-size:17px; font-weight:600; margin-bottom:8px}
+.dialog p{color:var(--muted); font-size:14px}
+.dialog .acts{display:flex; gap:9px; justify-content:flex-end; margin-top:20px}
+
+/* ---------- invoice document ---------- */
+.sheet-scroll{overflow-x:auto; padding-bottom:4px}
+.sheet{
+  position:relative; background:#fff; color:#12261F; width:794px; min-height:1040px;
+  padding:46px 52px 60px; margin:0 auto; border:1px solid var(--line);
+  box-shadow:0 1px 2px rgba(8,30,22,.05);
+}
+.sheet *{position:relative; z-index:1}
+.wm{position:absolute; inset:0; z-index:0; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-direction:column; padding-bottom:170px}
+.wm img{width:236px; opacity:.05; margin-bottom:-18px}
+.wm span{
+  font-size:34px; letter-spacing:.1em; font-weight:600; color:#0A6B47; opacity:.07;
+  white-space:nowrap;
+}
+.doc-head{display:flex; gap:20px; align-items:flex-start; border-bottom:3px solid #0A6B47; padding-bottom:18px}
+.doc-head .mark{width:62px; flex:none}
+.doc-head .co h2{font-size:21px; letter-spacing:.15em; font-weight:600; color:#12261F; line-height:1}
+.doc-head .co h2 em{font-style:normal; color:#0EA66A}
+.doc-head .co .tag{font-size:9.5px; letter-spacing:.22em; color:#5C7267; margin-top:5px}
+.doc-head .co .slogan{font-style:italic; font-size:11.5px; color:#5C7267; margin-top:7px}
+.doc-head .spacer{flex:1}
+.doc-head .co-meta{text-align:right; font-size:11.5px; color:#44584F; line-height:1.65}
+.doc-title{display:flex; justify-content:space-between; align-items:flex-start; gap:24px; margin-top:26px}
+.doc-title h1{font-size:30px; letter-spacing:.14em; font-weight:600; color:#0A6B47}
+.doc-title .meta{font-size:12.5px; text-align:right; line-height:1.8}
+.doc-title .meta b{font-variant-numeric:tabular-nums}
+.bill{margin-top:26px; display:flex; gap:40px}
+.bill .block{flex:1}
+.bill .lab{font-size:10px; letter-spacing:.18em; color:#5C7267; margin-bottom:6px}
+.bill .name{font-size:15px; font-weight:600}
+.bill .det{font-size:12.5px; color:#44584F; line-height:1.7; margin-top:3px; white-space:pre-line}
+table.items{width:100%; border-collapse:collapse; margin-top:24px; font-size:12.5px}
+table.items thead th{
+  background:#0A6B47; color:#fff; font-weight:500; text-align:left; padding:9px 11px; font-size:11px; letter-spacing:.06em;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact;
+}
+table.items thead th.r{text-align:right}
+table.items tbody td{padding:11px; border-bottom:1px solid #E3EBE6; vertical-align:top}
+table.items tbody td.r{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+table.items .desc b{font-size:13px; display:block; font-weight:600}
+table.items .desc span{color:#44584F; display:block; margin-top:3px; line-height:1.55}
+table.items .kind{font-size:10px; letter-spacing:.1em; color:#0A6B47; display:block; margin-bottom:3px}
+.doc-sum{display:flex; justify-content:flex-end; margin-top:16px}
+.doc-sum table{border-collapse:collapse; min-width:270px; font-size:13px}
+.doc-sum td{padding:6px 0}
+.doc-sum td:last-child{text-align:right; font-variant-numeric:tabular-nums; padding-left:28px}
+.doc-sum .grand td{border-top:2px solid #0A6B47; padding-top:10px; font-size:17px; font-weight:700; color:#0A6B47}
+.doc-notes{margin-top:34px; display:flex; gap:36px; font-size:11.5px; color:#44584F}
+.doc-notes .block{flex:1}
+.doc-notes .lab{font-size:10px; letter-spacing:.18em; color:#0A6B47; margin-bottom:6px; font-weight:600}
+.doc-notes p{white-space:pre-line; line-height:1.7}
+.doc-foot{margin-top:44px; border-top:1px solid #E3EBE6; padding-top:12px; font-size:10.5px; color:#5C7267; display:flex; justify-content:space-between; gap:16px}
+.sign{margin-top:40px; display:flex; gap:60px; font-size:11px; color:#5C7267}
+.sign div{flex:1; border-top:1px solid #9FB5AA; padding-top:6px}
+
+/* ---------- print ---------- */
+#printArea{display:none}
+@media print{
+  :root{padding:0}
+  body{background:#fff}
+  #app,#toast,.overlay{display:none !important}
+  #printArea{display:block}
+  .sheet{width:auto; min-height:0; border:0; box-shadow:none; padding:0; margin:0}
+  .sheet-scroll{overflow:visible}
+  .wm img{opacity:.06}
+  .wm span{opacity:.08}
+  @page{size:A4; margin:14mm}
+}
+
+/* ---------- mobile ---------- */
+.tabbar{display:none}
+@media (max-width:900px){
+  #app{grid-template-columns:1fr}
+  .rail{display:none}
+  .topbar{padding:12px 16px}
+  .pane{padding:16px 16px calc(96px + var(--pad-bottom))}
+  .tabbar{
+    display:grid; grid-template-columns:repeat(4,1fr); position:fixed; left:0; right:0; bottom:0; z-index:30;
+    background:var(--rail); padding-bottom:calc(6px + var(--pad-bottom)); padding-top:6px;
+  }
+  .tabbar button{
+    background:none; border:0; color:var(--rail-ink-dim); display:flex; flex-direction:column;
+    align-items:center; gap:3px; padding:6px 2px; font-size:10.5px; cursor:pointer;
+  }
+  .tabbar button[aria-current="true"]{color:#fff}
+  .tabbar svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7}
+  body::before{content:""; position:fixed; inset:0 0 auto; height:var(--pad-top); background:var(--surface); z-index:20}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .qtyrow{grid-template-columns:1fr 1fr; gap:10px}
+  .qtyrow .line-total{grid-column:1/-1; text-align:left; padding-bottom:0}
+  .row{grid-template-columns:1fr auto; gap:4px 12px; padding:14px 16px}
+  .row .num{grid-row:1; font-size:13px; color:var(--muted)}
+  .row .amt{grid-row:1; grid-column:2}
+  .row .who{grid-row:2; grid-column:1}
+  .row .date{grid-row:2; grid-column:2; text-align:right}
+  .row .act{grid-row:3; grid-column:1/-1; margin-top:6px}
+  .ledger > div{flex:1 1 50%; border-bottom:1px solid var(--line)}
+  .ledger > div:nth-child(2n){border-right:0}
+  .sheet{width:794px; transform-origin:top left}
+  .searchbar input{max-width:none}
+  .topbar h1{font-size:17px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="rail">
+    <div class="brand">
+      <img src="data:image/png;base64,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" alt="">
+      <div>
+        <div class="wm-name">NES<em>PURGE</em></div>
+        <div class="wm-sub">HYGIENE SERVICES</div>
+      </div>
+    </div>
+    <nav class="navlist" id="railnav"></nav>
+    <div class="rail-foot">Invoices are saved in this browser only. Back them up from Settings.<br><br>Works offline once loaded.</div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">Dashboard</h1>
+        <div class="sub" id="pageSub"></div>
+      </div>
+      <div class="spacer"></div>
+      <div id="pageActions"></div>
+    </header>
+    <div class="pane" id="pane"></div>
+  </main>
+  <nav class="tabbar" id="tabnav"></nav>
+</div>
+<div id="printArea"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="overlay" id="confirmLayer" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+    <h3 id="cTitle"></h3>
+    <p id="cBody"></p>
+    <div class="acts">
+      <button class="btn" id="cCancel">Cancel</button>
+      <button class="btn btn-danger" id="cOk">Delete</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+
+/* ============ constants ============ */
+var LOGO = "data:image/png;base64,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";
+var KEY_INV = "nphs.invoices.v1";
+var KEY_SET = "nphs.settings.v1";
+
+var SERVICES = [
+  ["Residential Pest Control",
+   "Inspection and treatment of the house and surrounding yard for cockroaches, ants, rodents, bedbugs and other household pests, with after-care advice."],
+  ["Commercial Pest Management",
+   "Scheduled inspection and treatment of offices, shops and other commercial premises, with a service report issued after each visit."],
+  ["Logistics & Transport Pest Control",
+   "Treatment and fumigation of trucks, trailers, containers and cargo in transit, with certification where required."],
+  ["Hospitality & Food Safety Pest Control",
+   "Pest control for kitchens, stores and dining areas to food-safety standards, including monitoring stations and record keeping."],
+  ["Mining Pest Management",
+   "Pest control across mine camps, offices, kitchens and workshops, including a rodent baiting programme and site reporting."],
+  ["Industrial & Warehouse Fumigation",
+   "Fumigation and residual treatment of warehouses, stores and production areas, including stored-product pest control."],
+  ["Agricultural Pest Management",
+   "Crop and stored-grain pest control, including treatment of silos, sheds and stored produce."],
+  ["Termite Control & Pre-Construction Treatment",
+   "Soil poisoning and barrier treatment before construction, or treatment and proofing of an existing termite infestation."]
+];
+
+var DEFAULT_SETTINGS = {
+  company: "Nest Purge Hygiene Services",
+  slogan: "Your space. Pest-free. Guaranteed.",
+  phone: "",
+  email: "",
+  address: "Lusaka, Zambia",
+  tpin: "",
+  regno: "",
+  prefix: "NPHS",
+  payTo: "",
+  terms: "Payment is due within 14 days of the invoice date.\nPlease quote the invoice number on your payment and send proof of payment to us once paid.",
+  theme: "system"
+};
+
+var ICONS = {
+  dashboard: '<svg viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  list: '<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+  cog: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg>',
+  print: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6h-2M6 14h12v7H6z"/></svg>',
+  edit: '<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m-10 0 1 14h10l1-14"/></svg>',
+  back: '<svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg>',
+  eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  save: '<svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>',
+  down: '<svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 20h16"/></svg>'
+};
+
+/* ============ storage ============ */
+function load(key, fallback){
+  try{
+    var raw = window.localStorage.getItem(key);
+    if(!raw) return fallback;
+    var v = JSON.parse(raw);
+    return (v === null || v === undefined) ? fallback : v;
+  }catch(e){ return fallback; }
+}
+function save(key, value){
+  try{ window.localStorage.setItem(key, JSON.stringify(value)); return true; }
+  catch(e){ toast("Could not save — this browser is blocking storage."); return false; }
+}
+
+var invoices = load(KEY_INV, []);
+if(!Array.isArray(invoices)) invoices = [];
+var settings = Object.assign({}, DEFAULT_SETTINGS, load(KEY_SET, {}));
+
+/* ============ helpers ============ */
+function esc(s){
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function money(n){
+  var v = Number(n); if(!isFinite(v)) v = 0;
+  return "K" + v.toLocaleString("en-GB", {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function num(n){ var v = parseFloat(n); return isFinite(v) ? v : 0; }
+function pad2(n){ return (n<10?"0":"") + n; }
+function todayISO(){
+  var d = new Date();
+  return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate());
+}
+function parseISO(s){
+  var p = String(s||"").split("-");
+  return new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
+}
+var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+function longDate(iso){
+  if(!iso) return "";
+  var d = parseISO(iso);
+  if(isNaN(d.getTime())) return iso;
+  return pad2(d.getDate()) + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
+}
+function shortDate(iso){
+  if(!iso) return "";
+  var d = parseISO(iso);
+  if(isNaN(d.getTime())) return iso;
+  return pad2(d.getDate()) + " " + MONTHS[d.getMonth()].slice(0,3) + " " + String(d.getFullYear()).slice(2);
+}
+function uid(){ return "inv_" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+function buildNumber(iso, skipId){
+  var d = parseISO(iso);
+  if(isNaN(d.getTime())) d = new Date();
+  var base = (settings.prefix || "NPHS") + "-" + String(d.getFullYear()).slice(2) + pad2(d.getMonth()+1) + pad2(d.getDate());
+  var taken = {};
+  invoices.forEach(function(i){ if(i.id !== skipId) taken[i.number] = true; });
+  if(!taken[base]) return base;
+  var n = 2;
+  while(taken[base + "-" + n]) n++;
+  return base + "-" + n;
+}
+function lineTotal(it){ return num(it.qty) * num(it.price); }
+function invTotal(inv){
+  return (inv.items||[]).reduce(function(s,it){ return s + lineTotal(it); }, 0);
+}
+function itemTitle(it){
+  if(it.kind === "service") return it.serviceType || "Service";
+  return it.name || "Item";
+}
+
+/* ============ chrome ============ */
+var NAV = [
+  {id:"dashboard", label:"Dashboard", icon:"dashboard"},
+  {id:"new",       label:"New invoice", icon:"plus"},
+  {id:"invoices",  label:"All invoices", icon:"list"},
+  {id:"settings",  label:"Settings", icon:"cog"}
+];
+var view = "dashboard";
+var openId = null;
+var draft = null;
+var search = "";
+
+function buildNav(){
+  document.getElementById("railnav").innerHTML = NAV.map(function(n){
+    return '<button type="button" data-go="'+n.id+'">'+ICONS[n.icon]+'<span>'+n.label+'</span></button>';
+  }).join("");
+  document.getElementById("tabnav").innerHTML = NAV.map(function(n){
+    var short = n.id === "new" ? "New" : (n.id === "invoices" ? "Invoices" : n.label);
+    return '<button type="button" data-go="'+n.id+'">'+ICONS[n.icon]+'<span>'+short+'</span></button>';
+  }).join("");
+}
+function markNav(){
+  var active = (view === "view") ? "invoices" : (view === "edit" ? "new" : view);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-go]"), function(b){
+    b.setAttribute("aria-current", b.getAttribute("data-go") === active ? "true" : "false");
+  });
+}
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ t.classList.remove("on"); }, 2600);
+}
+var pendingConfirm = null;
+function confirmAction(title, body, okLabel, fn){
+  document.getElementById("cTitle").textContent = title;
+  document.getElementById("cBody").textContent = body;
+  document.getElementById("cOk").textContent = okLabel;
+  document.getElementById("confirmLayer").hidden = false;
+  pendingConfirm = fn;
+}
+function closeConfirm(){ document.getElementById("confirmLayer").hidden = true; pendingConfirm = null; }
+document.getElementById("cCancel").addEventListener("click", closeConfirm);
+document.getElementById("cOk").addEventListener("click", function(){
+  var fn = pendingConfirm; closeConfirm(); if(fn) fn();
+});
+document.getElementById("confirmLayer").addEventListener("click", function(e){
+  if(e.target === this) closeConfirm();
+});
+
+function go(v, id){
+  view = v;
+  if(v === "view") openId = id;
+  if(v === "new"){ draft = newDraft(); view = "edit"; }
+  if(v === "edit" && id){ draft = cloneForEdit(id); }
+  window.scrollTo(0,0);
+  render();
+}
+document.addEventListener("click", function(e){
+  var el = e.target.closest ? e.target.closest("[data-go]") : null;
+  if(el){ go(el.getAttribute("data-go")); }
+});
+
+/* ============ render ============ */
+function render(){
+  markNav();
+  var titles = {dashboard:"Dashboard", edit:(draft && draft.existing ? "Edit invoice" : "New invoice"),
+                invoices:"All invoices", view:"Invoice", settings:"Settings"};
+  document.getElementById("pageTitle").textContent = titles[view] || "";
+  var subs = {
+    dashboard: invoices.length ? invoices.length + (invoices.length===1?" invoice":" invoices")+" on this device" : "No invoices yet",
+    edit: draft && draft.number ? draft.number : "",
+    invoices: "",
+    view: "",
+    settings: "Company details, backup and appearance"
+  };
+  document.getElementById("pageSub").textContent = subs[view] || "";
+  document.getElementById("pageActions").innerHTML = headerActions();
+  var pane = document.getElementById("pane");
+  if(view === "dashboard") pane.innerHTML = viewDashboard();
+  else if(view === "edit") { pane.innerHTML = viewEditor(); renderItems(); }
+  else if(view === "invoices") pane.innerHTML = viewList();
+  else if(view === "view") pane.innerHTML = viewInvoice();
+  else if(view === "settings") pane.innerHTML = viewSettings();
+  fitSheet();
+}
+function headerActions(){
+  if(view === "dashboard" || view === "invoices"){
+    return '<button class="btn btn-primary" data-go="new">'+ICONS.plus+'New invoice</button>';
+  }
+  if(view === "view"){
+    return '<button class="btn btn-primary" data-act="print">'+ICONS.print+'Print / save as PDF</button>';
+  }
+  return "";
+}
+
+/* ---------- dashboard ---------- */
+function viewDashboard(){
+  if(!invoices.length){
+    return '<div class="panel"><div class="empty"><strong>No invoices yet</strong>'+
+      'Create your first invoice and it will show up here with your running totals.'+
+      '<div><button class="btn btn-primary" data-go="new">'+ICONS.plus+'New invoice</button></div></div></div>';
+  }
+  var now = new Date();
+  var thisMonth = 0, total = 0;
+  invoices.forEach(function(i){
+    var t = invTotal(i); total += t;
+    var d = parseISO(i.date);
+    if(d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()) thisMonth += t;
+  });
+  var avg = total / invoices.length;
+  var recent = invoices.slice().sort(byDateDesc).slice(0,5);
+
+  return '<div class="panel">'+
+    '<div class="ledger">'+
+      cell("Total invoiced", money(total))+
+      cell(MONTHS[now.getMonth()]+" "+now.getFullYear(), money(thisMonth))+
+      cell("Invoices issued", String(invoices.length))+
+      cell("Average invoice", money(avg))+
+    '</div>'+
+    '<div class="chartwrap">'+chart()+'</div>'+
+  '</div>'+
+  '<div class="panel">'+
+    '<div class="panel-head"><h2>Recent invoices</h2><div class="spacer"></div>'+
+      '<button class="btn btn-sm" data-go="invoices">See all</button></div>'+
+    '<div class="rows">'+recent.map(rowHtml).join("")+'</div>'+
+  '</div>';
+}
+function cell(k,v){ return '<div><div class="k">'+esc(k)+'</div><div class="v money">'+esc(v)+'</div></div>'; }
+function byDateDesc(a,b){
+  if(a.date === b.date) return (b.createdAt||0) - (a.createdAt||0);
+  return a.date < b.date ? 1 : -1;
+}
+function monthsShown(){ return window.innerWidth < 760 ? 6 : 12; }
+function chart(){
+  var now = new Date();
+  var span = monthsShown();
+  var buckets = [];
+  for(var i=span-1;i>=0;i--){
+    var d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    buckets.push({y:d.getFullYear(), m:d.getMonth(), v:0});
+  }
+  invoices.forEach(function(inv){
+    var d = parseISO(inv.date);
+    for(var j=0;j<buckets.length;j++){
+      if(buckets[j].y === d.getFullYear() && buckets[j].m === d.getMonth()){ buckets[j].v += invTotal(inv); break; }
+    }
+  });
+  var max = Math.max.apply(null, buckets.map(function(b){ return b.v; }));
+  var H = 150, pad = 18, colW = 58, W = colW*span + pad*2, base = H - 22;
+  lastSpan = span;
+  var parts = ['<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Amount invoiced each month for the last '+span+' months">'];
+  parts.push('<line class="chart-base" x1="0" y1="'+base+'" x2="'+W+'" y2="'+base+'"/>');
+  buckets.forEach(function(b, i){
+    var h = (max > 0 && b.v > 0) ? Math.max(3, (b.v/max) * (base - 24)) : 0;
+    var x = pad + i*colW + colW*0.22, w = colW*0.56;
+    var isNow = (b.y === now.getFullYear() && b.m === now.getMonth());
+    if(h > 0) parts.push('<rect class="chart-col'+(isNow?' now':'')+'" x="'+x.toFixed(1)+'" y="'+(base-h).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'"><title>'+esc(MONTHS[b.m]+" "+b.y+" — "+money(b.v))+'</title></rect>');
+    if(b.v > 0) parts.push('<text class="chart-val" x="'+(x+w/2).toFixed(1)+'" y="'+(base-h-6).toFixed(1)+'">'+esc(Math.round(b.v).toLocaleString("en-GB"))+'</text>');
+    parts.push('<text class="chart-lab" x="'+(x+w/2).toFixed(1)+'" y="'+(base+15)+'">'+MONTHS[b.m].slice(0,3)+'</text>');
+  });
+  parts.push('</svg>');
+  return parts.join("");
+}
+
+/* ---------- list ---------- */
+function rowHtml(inv){
+  var t = invTotal(inv);
+  var n = (inv.items||[]).length;
+  return '<div class="row" data-open="'+esc(inv.id)+'">'+
+    '<div class="num">'+esc(inv.number)+'</div>'+
+    '<div class="who">'+esc(inv.client && inv.client.name ? inv.client.name : "No client name")+
+      '<small>'+n+(n===1?" line":" lines")+(inv.client && inv.client.phone ? " · "+esc(inv.client.phone) : "")+'</small></div>'+
+    '<div class="date">'+esc(shortDate(inv.date))+'</div>'+
+    '<div class="amt money">'+esc(money(t))+'</div>'+
+    '<div class="act">'+
+      '<button class="btn btn-quiet btn-sm" data-open="'+esc(inv.id)+'" title="Open">'+ICONS.eye+'</button>'+
+      '<button class="btn btn-quiet btn-sm" data-del="'+esc(inv.id)+'" title="Delete">'+ICONS.trash+'</button>'+
+    '</div>'+
+  '</div>';
+}
+function viewList(){
+  if(!invoices.length){
+    return '<div class="panel"><div class="empty"><strong>Nothing here yet</strong>'+
+      'Every invoice you save will be listed here.'+
+      '<div><button class="btn btn-primary" data-go="new">'+ICONS.plus+'New invoice</button></div></div></div>';
+  }
+  var q = search.trim().toLowerCase();
+  var list = invoices.slice().sort(byDateDesc).filter(function(i){
+    if(!q) return true;
+    var hay = (i.number + " " + (i.client&&i.client.name||"") + " " + (i.client&&i.client.phone||"") + " " +
+      (i.items||[]).map(itemTitle).join(" ")).toLowerCase();
+    return hay.indexOf(q) > -1;
+  });
+  return '<div class="panel">'+
+    '<div class="searchbar"><input type="text" id="search" placeholder="Search by number, client or service" value="'+esc(search)+'"></div>'+
+    (list.length ? '<div class="rows">'+list.map(rowHtml).join("")+'</div>'
+                 : '<div class="empty">No invoice matches “'+esc(search)+'”.</div>')+
+  '</div>';
+}
+
+/* ---------- editor ---------- */
+function blankItem(kind){
+  return {kind:kind||"service", serviceType:"", name:"", desc:"", autoDesc:"", qty:1, price:""};
+}
+function newDraft(){
+  var d = todayISO();
+  return {existing:false, id:uid(), number:buildNumber(d), numberEdited:false, date:d, dueDate:"",
+          client:{name:"",phone:"",email:"",site:""}, items:[blankItem("service")], terms:settings.terms, createdAt:Date.now()};
+}
+function cloneForEdit(id){
+  var src = invoices.filter(function(i){ return i.id === id; })[0];
+  if(!src) return newDraft();
+  var c = JSON.parse(JSON.stringify(src));
+  c.existing = true; c.numberEdited = true;
+  c.items = (c.items||[]).map(function(it){ return Object.assign(blankItem(it.kind), it); });
+  return c;
+}
+function viewEditor(){
+  return '<div class="panel">'+
+    '<div class="panel-head"><h2>Who is this invoice for?</h2></div>'+
+    '<div class="panel-body">'+
+      '<div class="grid2">'+
+        field("Client name", '<input type="text" id="cname" value="'+esc(draft.client.name)+'" placeholder="Mrs M. Banda / Kafue Lodge Ltd" autocomplete="off">', true)+
+        field("Phone number", '<input type="tel" id="cphone" value="'+esc(draft.client.phone)+'" placeholder="+260 97 000 0000" autocomplete="off">')+
+      '</div>'+
+      '<div class="grid2">'+
+        field("Email (optional)", '<input type="email" id="cemail" value="'+esc(draft.client.email)+'" placeholder="name@company.co.zm" autocomplete="off">')+
+        field("Site or address (optional)", '<input type="text" id="csite" value="'+esc(draft.client.site)+'" placeholder="Plot 42, Chalala, Lusaka" autocomplete="off">')+
+      '</div>'+
+      '<div class="grid3">'+
+        field("Invoice date", '<input type="date" id="idate" value="'+esc(draft.date)+'">', true)+
+        field("Due date (optional)", '<input type="date" id="iddue" value="'+esc(draft.dueDate)+'">')+
+        field("Invoice number", '<input type="text" id="inum" value="'+esc(draft.number)+'">')+
+      '</div>'+
+      '<div class="hint">The number is built from the invoice date — 1 December 2026 gives '+esc(settings.prefix||"NPHS")+'-261201. Change the date and it updates, unless you type your own.</div>'+
+    '</div>'+
+  '</div>'+
+  '<div class="panel">'+
+    '<div class="panel-head"><h2>What are you charging for?</h2></div>'+
+    '<div class="panel-body">'+
+      '<div id="items"></div>'+
+      '<div style="display:flex;gap:9px;flex-wrap:wrap">'+
+        '<button class="btn btn-sm" data-add="service">'+ICONS.plus+'Add service</button>'+
+        '<button class="btn btn-sm" data-add="product">'+ICONS.plus+'Add product</button>'+
+      '</div>'+
+      '<div class="totals"><table><tbody>'+
+        '<tr><td>Subtotal</td><td class="money" id="tSub">K0.00</td></tr>'+
+        '<tr class="grand"><td>Total due</td><td class="money" id="tGrand">K0.00</td></tr>'+
+      '</tbody></table></div>'+
+    '</div>'+
+  '</div>'+
+  '<div class="panel">'+
+    '<div class="panel-head"><h2>Terms and instructions</h2></div>'+
+    '<div class="panel-body">'+
+      '<label class="f"><span>Printed at the bottom of the invoice. Optional.</span>'+
+      '<textarea id="iterms" rows="4" placeholder="Payment terms, site instructions, re-treatment cover…">'+esc(draft.terms||"")+'</textarea></label>'+
+      '<div class="formfoot">'+
+        '<button class="btn" data-act="cancel">Cancel</button>'+
+        '<div class="spacer"></div>'+
+        '<button class="btn btn-primary" data-act="save">'+ICONS.save+(draft.existing?"Save changes":"Save invoice")+'</button>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+function field(label, control, required){
+  return '<label class="f"><span>'+esc(label)+(required?' <b class="req">*</b>':'')+'</span>'+control+'</label>';
+}
+function renderItems(){
+  var box = document.getElementById("items");
+  if(!box) return;
+  box.innerHTML = draft.items.map(function(it, i){
+    var isService = it.kind === "service";
+    var head = '<div class="item-top">'+
+        '<div class="seg">'+
+          '<button type="button" data-kind="service" data-i="'+i+'" aria-pressed="'+(isService?"true":"false")+'">Service</button>'+
+          '<button type="button" data-kind="product" data-i="'+i+'" aria-pressed="'+(!isService?"true":"false")+'">Product</button>'+
+        '</div>'+
+        '<div class="n">Line '+(i+1)+'</div><div class="spacer"></div>'+
+        (draft.items.length > 1 ? '<button class="btn btn-quiet btn-sm" data-rm="'+i+'" title="Remove this line">'+ICONS.trash+'</button>' : '')+
+      '</div>';
+    var body;
+    if(isService){
+      var opts = '<option value="">Choose a service…</option>' + SERVICES.map(function(s){
+        return '<option value="'+esc(s[0])+'"'+(it.serviceType===s[0]?' selected':'')+'>'+esc(s[0])+'</option>';
+      }).join("");
+      body = field("Service type", '<select data-i="'+i+'" data-k="serviceType">'+opts+'</select>', true)+
+             field("Describe the service", '<textarea data-i="'+i+'" data-k="desc" rows="3" placeholder="What the visit covers, areas treated, chemicals used, follow-up…">'+esc(it.desc)+'</textarea>');
+    }else{
+      body = field("Product", '<input type="text" data-i="'+i+'" data-k="name" value="'+esc(it.name)+'" placeholder="Rodent bait station, 1L insecticide concentrate…" autocomplete="off">', true)+
+             field("Description (optional)", '<textarea data-i="'+i+'" data-k="desc" rows="2" placeholder="Size, pack, brand…">'+esc(it.desc)+'</textarea>');
+    }
+    var qty = '<div class="qtyrow">'+
+        field("Quantity", '<input type="number" inputmode="decimal" min="0" step="any" data-i="'+i+'" data-k="qty" value="'+esc(it.qty)+'">')+
+        field("Unit price (K)", '<input type="number" inputmode="decimal" min="0" step="0.01" data-i="'+i+'" data-k="price" value="'+esc(it.price)+'" placeholder="0.00">')+
+        '<div class="line-total"><small>Line total</small><span class="money" data-lt="'+i+'">'+money(lineTotal(it))+'</span></div>'+
+      '</div>';
+    return '<div class="item">'+head+body+qty+'</div>';
+  }).join("");
+  updateTotals();
+}
+function updateTotals(){
+  var sum = 0;
+  draft.items.forEach(function(it, i){
+    var t = lineTotal(it); sum += t;
+    var el = document.querySelector('[data-lt="'+i+'"]');
+    if(el) el.textContent = money(t);
+  });
+  var a = document.getElementById("tSub"), b = document.getElementById("tGrand");
+  if(a) a.textContent = money(sum);
+  if(b) b.textContent = money(sum);
+}
+function collectDraft(){
+  function val(id){ var e = document.getElementById(id); return e ? e.value : ""; }
+  draft.client.name = val("cname").trim();
+  draft.client.phone = val("cphone").trim();
+  draft.client.email = val("cemail").trim();
+  draft.client.site = val("csite").trim();
+  draft.date = val("idate") || todayISO();
+  draft.dueDate = val("iddue");
+  draft.number = val("inum").trim() || buildNumber(draft.date, draft.id);
+  draft.terms = val("iterms");
+}
+function saveDraft(){
+  collectDraft();
+  if(!draft.client.name){ toast("Add the client’s name first."); var c = document.getElementById("cname"); if(c) c.focus(); return; }
+  var named = draft.items.filter(function(it){
+    return String((it.kind === "service" ? it.serviceType : it.name) || "").trim() !== "";
+  });
+  if(!named.length){ toast("Add at least one service or product."); return; }
+  draft.items = named;
+  var rec = {
+    id: draft.id, number: draft.number, date: draft.date, dueDate: draft.dueDate,
+    client: draft.client, terms: draft.terms,
+    items: draft.items.map(function(it){
+      return {kind:it.kind, serviceType:it.serviceType, name:it.name, desc:it.desc, qty:num(it.qty), price:num(it.price)};
+    }),
+    createdAt: draft.createdAt || Date.now(), updatedAt: Date.now()
+  };
+  var idx = -1;
+  invoices.forEach(function(i,k){ if(i.id === rec.id) idx = k; });
+  if(idx > -1) invoices[idx] = rec; else invoices.push(rec);
+  save(KEY_INV, invoices);
+  toast(draft.existing ? "Changes saved." : "Invoice saved.");
+  go("view", rec.id);
+}
+
+/* ---------- invoice document ---------- */
+function docHtml(inv){
+  var total = invTotal(inv);
+  var co = [];
+  if(settings.address) co.push(esc(settings.address).replace(/\n/g,"<br>"));
+  if(settings.phone) co.push(esc(settings.phone));
+  if(settings.email) co.push(esc(settings.email));
+  if(settings.tpin) co.push("TPIN " + esc(settings.tpin));
+  if(settings.regno) co.push("Reg. " + esc(settings.regno));
+
+  var bill = [];
+  if(inv.client.phone) bill.push(esc(inv.client.phone));
+  if(inv.client.email) bill.push(esc(inv.client.email));
+  if(inv.client.site) bill.push(esc(inv.client.site));
+
+  var rows = (inv.items||[]).map(function(it){
+    var kind = it.kind === "service" ? "SERVICE" : "PRODUCT";
+    return '<tr>'+
+      '<td class="desc"><span class="kind">'+kind+'</span><b>'+esc(itemTitle(it))+'</b>'+
+        (it.desc ? '<span>'+esc(it.desc)+'</span>' : '')+'</td>'+
+      '<td class="r">'+esc(String(num(it.qty)))+'</td>'+
+      '<td class="r">'+esc(money(it.price))+'</td>'+
+      '<td class="r">'+esc(money(lineTotal(it)))+'</td>'+
+    '</tr>';
+  }).join("");
+
+  return '<div class="sheet">'+
+    '<div class="wm" aria-hidden="true"><img src="'+LOGO+'" alt=""><span>Nest Purge Hygiene Services</span></div>'+
+    '<div class="doc-head">'+
+      '<img class="mark" src="'+LOGO+'" alt="">'+
+      '<div class="co"><h2>NES<em>PURGE</em></h2><div class="tag">HYGIENE SERVICES</div>'+
+        (settings.slogan ? '<div class="slogan">'+esc(settings.slogan)+'</div>' : '')+'</div>'+
+      '<div class="spacer"></div>'+
+      '<div class="co-meta"><b>'+esc(settings.company)+'</b><br>'+co.join("<br>")+'</div>'+
+    '</div>'+
+    '<div class="doc-title"><h1>INVOICE</h1>'+
+      '<div class="meta">Invoice number <b>'+esc(inv.number)+'</b><br>'+
+        'Date <b>'+esc(longDate(inv.date))+'</b>'+
+        (inv.dueDate ? '<br>Payment due <b>'+esc(longDate(inv.dueDate))+'</b>' : '')+'</div>'+
+    '</div>'+
+    '<div class="bill">'+
+      '<div class="block"><div class="lab">BILL TO</div>'+
+        '<div class="name">'+esc(inv.client.name || "—")+'</div>'+
+        (bill.length ? '<div class="det">'+bill.join("<br>")+'</div>' : '')+'</div>'+
+      '<div class="block"><div class="lab">AMOUNT DUE</div>'+
+        '<div class="name" style="font-size:22px;color:#0A6B47">'+esc(money(total))+'</div></div>'+
+    '</div>'+
+    '<table class="items"><thead><tr>'+
+      '<th>Description</th><th class="r" style="width:70px">Qty</th>'+
+      '<th class="r" style="width:110px">Unit price</th><th class="r" style="width:120px">Amount</th>'+
+    '</tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div class="doc-sum"><table><tbody>'+
+      '<tr><td>Subtotal</td><td>'+esc(money(total))+'</td></tr>'+
+      '<tr class="grand"><td>Total due</td><td>'+esc(money(total))+'</td></tr>'+
+    '</tbody></table></div>'+
+    '<div class="doc-notes">'+
+      (inv.terms ? '<div class="block"><div class="lab">TERMS &amp; INSTRUCTIONS</div><p>'+esc(inv.terms)+'</p></div>' : '')+
+      (settings.payTo ? '<div class="block"><div class="lab">PAYMENT DETAILS</div><p>'+esc(settings.payTo)+'</p></div>' : '')+
+    '</div>'+
+    '<div class="sign"><div>Served by, for '+esc(settings.company)+'</div><div>Received by (client)</div></div>'+
+    '<div class="doc-foot"><span>'+esc(settings.company)+(settings.phone ? " · "+esc(settings.phone) : "")+'</span>'+
+      '<span>'+esc(inv.number)+'</span></div>'+
+  '</div>';
+}
+function viewInvoice(){
+  var inv = invoices.filter(function(i){ return i.id === openId; })[0];
+  if(!inv) return '<div class="panel"><div class="empty"><strong>Invoice not found</strong>It may have been deleted.<div><button class="btn" data-go="invoices">Back to invoices</button></div></div></div>';
+  return '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px">'+
+      '<button class="btn" data-go="invoices">'+ICONS.back+'All invoices</button>'+
+      '<button class="btn" data-edit="'+esc(inv.id)+'">'+ICONS.edit+'Edit</button>'+
+      '<button class="btn btn-danger" data-del="'+esc(inv.id)+'">'+ICONS.trash+'Delete</button>'+
+    '</div>'+
+    '<div class="sheet-scroll">'+docHtml(inv)+'</div>';
+}
+function printInvoice(){
+  var inv = invoices.filter(function(i){ return i.id === openId; })[0];
+  if(!inv) return;
+  document.getElementById("printArea").innerHTML = docHtml(inv);
+  setTimeout(function(){ window.print(); }, 60);
+}
+function fitSheet(){
+  var wrap = document.querySelector(".pane .sheet-scroll");
+  if(!wrap) return;
+  var sheet = wrap.querySelector(".sheet");
+  if(!sheet) return;
+  var avail = wrap.clientWidth;
+  if(avail >= 796){ sheet.style.transform = ""; wrap.style.height = ""; return; }
+  var s = avail / 796;
+  sheet.style.transformOrigin = "top left";
+  sheet.style.transform = "scale(" + s + ")";
+  wrap.style.height = (sheet.offsetHeight * s) + "px";
+  wrap.style.overflowX = "hidden";
+}
+var lastSpan = null;
+window.addEventListener("resize", function(){
+  clearTimeout(fitSheet._t);
+  fitSheet._t = setTimeout(function(){
+    fitSheet();
+    if(view === "dashboard" && invoices.length && monthsShown() !== lastSpan) render();
+  }, 160);
+});
+
+/* ---------- settings ---------- */
+function viewSettings(){
+  var s = settings;
+  return '<div class="panel">'+
+    '<div class="panel-head"><h2>Company details</h2></div>'+
+    '<div class="panel-body">'+
+      '<div class="hint" style="margin-top:0">These appear in the header and footer of every invoice you print.</div>'+
+      '<div class="grid2">'+
+        field("Business name", '<input type="text" data-s="company" value="'+esc(s.company)+'">')+
+        field("Slogan", '<input type="text" data-s="slogan" value="'+esc(s.slogan)+'">')+
+      '</div>'+
+      '<div class="grid2">'+
+        field("Phone number", '<input type="tel" data-s="phone" value="'+esc(s.phone)+'" placeholder="+260 97 000 0000">')+
+        field("Email", '<input type="email" data-s="email" value="'+esc(s.email)+'" placeholder="info@nestpurge.co.zm">')+
+      '</div>'+
+      field("Address", '<input type="text" data-s="address" value="'+esc(s.address)+'">')+
+      '<div class="grid3">'+
+        field("TPIN", '<input type="text" data-s="tpin" value="'+esc(s.tpin)+'">')+
+        field("Registration number", '<input type="text" data-s="regno" value="'+esc(s.regno)+'">')+
+        field("Invoice prefix", '<input type="text" data-s="prefix" value="'+esc(s.prefix)+'" maxlength="8">')+
+      '</div>'+
+      field("Payment details", '<textarea data-s="payTo" rows="3" placeholder="Bank, branch, account name and number, or mobile money number">'+esc(s.payTo)+'</textarea>')+
+      field("Default terms and instructions", '<textarea data-s="terms" rows="4">'+esc(s.terms)+'</textarea>')+
+      '<div class="formfoot"><button class="btn btn-primary" data-act="saveSettings">'+ICONS.save+'Save details</button></div>'+
+    '</div>'+
+  '</div>'+
+  '<div class="panel">'+
+    '<div class="panel-head"><h2>Appearance</h2></div>'+
+    '<div class="panel-body" style="max-width:300px">'+
+      field("Theme", '<select data-s="theme" data-live="1">'+
+        ['system','light','dark'].map(function(t){
+          return '<option value="'+t+'"'+(s.theme===t?' selected':'')+'>'+(t==='system'?'Match my device':(t==='light'?'Light':'Dark'))+'</option>';
+        }).join("")+'</select>')+
+    '</div>'+
+  '</div>'+
+  '<div class="panel">'+
+    '<div class="panel-head"><h2>Backup</h2></div>'+
+    '<div class="panel-body">'+
+      '<div class="hint" style="margin-top:0">Invoices live in this browser only. Clearing site data, switching phone or using a different browser means starting empty — so download a backup now and then.</div>'+
+      '<div style="display:flex;gap:9px;flex-wrap:wrap">'+
+        '<button class="btn" id="backupBtn" data-act="backup">'+ICONS.down+'Download backup ('+invoices.length+')</button>'+
+        '<button class="btn" data-act="copyBackup">Copy backup to clipboard</button>'+
+      '</div>'+
+      '<label class="f" style="margin-top:18px"><span>Restore from a backup — paste the backup text here</span>'+
+        '<textarea id="restoreBox" rows="3" placeholder="Paste backup JSON"></textarea></label>'+
+      '<button class="btn" data-act="restore">Restore invoices</button>'+
+      '<div style="border-top:1px solid var(--line);margin-top:22px;padding-top:18px">'+
+        '<button class="btn btn-danger" data-act="wipe">'+ICONS.trash+'Delete all invoices</button>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+/* ---------- events ---------- */
+var pane = document.getElementById("pane");
+
+pane.addEventListener("input", function(e){
+  var t = e.target;
+  if(t.id === "search"){ search = t.value; var box = t.closest(".panel");
+    var rows = box.querySelector(".rows") || box.querySelector(".empty");
+    var q = search.trim().toLowerCase();
+    var list = invoices.slice().sort(byDateDesc).filter(function(i){
+      if(!q) return true;
+      var hay = (i.number+" "+(i.client&&i.client.name||"")+" "+(i.client&&i.client.phone||"")+" "+
+        (i.items||[]).map(itemTitle).join(" ")).toLowerCase();
+      return hay.indexOf(q) > -1;
+    });
+    if(rows){
+      if(list.length){ rows.className = "rows"; rows.innerHTML = list.map(rowHtml).join(""); }
+      else { rows.className = "empty"; rows.textContent = "No invoice matches “" + search + "”."; }
+    }
+    return;
+  }
+  if(view === "edit"){
+    var i = t.getAttribute("data-i"), k = t.getAttribute("data-k");
+    if(i !== null && k){
+      draft.items[Number(i)][k] = t.value;
+      if(k === "qty" || k === "price") updateTotals();
+      return;
+    }
+    if(t.id === "inum"){ draft.numberEdited = true; return; }
+    if(t.id === "idate"){
+      draft.date = t.value;
+      if(!draft.numberEdited){
+        draft.number = buildNumber(t.value, draft.id);
+        var nb = document.getElementById("inum");
+        if(nb) nb.value = draft.number;
+        document.getElementById("pageSub").textContent = draft.number;
+      }
+      return;
+    }
+  }
+  if(view === "settings"){
+    var key = t.getAttribute("data-s");
+    if(key && t.getAttribute("data-live")){ settings[key] = t.value; applyTheme(); save(KEY_SET, settings); }
+  }
+});
+
+pane.addEventListener("change", function(e){
+  var t = e.target;
+  if(view !== "edit") return;
+  if(t.getAttribute("data-k") === "serviceType"){
+    var i = Number(t.getAttribute("data-i"));
+    var it = draft.items[i];
+    it.serviceType = t.value;
+    var match = SERVICES.filter(function(s){ return s[0] === t.value; })[0];
+    var box = document.querySelector('textarea[data-i="'+i+'"][data-k="desc"]');
+    if(match && box && (!it.desc.trim() || it.desc === it.autoDesc)){
+      it.desc = match[1]; it.autoDesc = match[1]; box.value = match[1];
+    }
+  }
+});
+
+pane.addEventListener("click", function(e){
+  var el = e.target.closest ? e.target.closest("[data-add],[data-rm],[data-kind],[data-open],[data-del],[data-edit],[data-act]") : null;
+  if(!el) return;
+  if(el.hasAttribute("data-add")){
+    collectDraft(); draft.items.push(blankItem(el.getAttribute("data-add"))); renderItems(); return;
+  }
+  if(el.hasAttribute("data-rm")){
+    collectDraft(); draft.items.splice(Number(el.getAttribute("data-rm")),1);
+    if(!draft.items.length) draft.items.push(blankItem("service"));
+    renderItems(); return;
+  }
+  if(el.hasAttribute("data-kind")){
+    var idx = Number(el.getAttribute("data-i"));
+    var kind = el.getAttribute("data-kind");
+    if(draft.items[idx].kind !== kind){
+      collectDraft();
+      draft.items[idx].kind = kind;
+      renderItems();
+    }
+    return;
+  }
+  if(el.hasAttribute("data-open")){ go("view", el.getAttribute("data-open")); return; }
+  if(el.hasAttribute("data-edit")){ go("edit", el.getAttribute("data-edit")); return; }
+  if(el.hasAttribute("data-del")){
+    var id = el.getAttribute("data-del");
+    var inv = invoices.filter(function(i){ return i.id === id; })[0];
+    if(!inv) return;
+    confirmAction("Delete " + inv.number + "?",
+      "This removes the invoice from this device for good. There is no undo.", "Delete invoice", function(){
+      invoices = invoices.filter(function(i){ return i.id !== id; });
+      save(KEY_INV, invoices);
+      toast("Invoice deleted.");
+      go("invoices");
+    });
+    return;
+  }
+  var act = el.getAttribute("data-act");
+  if(act === "save") saveDraft();
+  else if(act === "cancel") go(draft && draft.existing ? "view" : "dashboard", draft && draft.id);
+  else if(act === "print") printInvoice();
+  else if(act === "saveSettings") saveSettings();
+  else if(act === "backup") downloadBackup();
+  else if(act === "copyBackup") copyBackup();
+  else if(act === "restore") restoreBackup();
+  else if(act === "wipe"){
+    confirmAction("Delete all invoices?",
+      "All " + invoices.length + " invoices stored in this browser will be erased. Download a backup first if you might need them.",
+      "Delete everything", function(){
+        invoices = []; save(KEY_INV, invoices); toast("All invoices deleted."); go("dashboard");
+      });
+  }
+});
+
+document.getElementById("pageActions").addEventListener("click", function(e){
+  var el = e.target.closest ? e.target.closest("[data-act]") : null;
+  if(el && el.getAttribute("data-act") === "print") printInvoice();
+});
+
+function saveSettings(){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-s]"), function(el){
+    settings[el.getAttribute("data-s")] = el.value;
+  });
+  if(!settings.prefix.trim()) settings.prefix = "NPHS";
+  save(KEY_SET, settings);
+  applyTheme();
+  toast("Company details saved.");
+}
+function applyTheme(){
+  var t = settings.theme || "system";
+  if(t === "system") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", t);
+}
+
+/* ---------- backup ---------- */
+function backupText(){
+  return JSON.stringify({app:"nest-purge-invoicing", version:1, exportedAt:new Date().toISOString(),
+    settings:settings, invoices:invoices}, null, 2);
+}
+function backupName(){
+  var d = new Date();
+  return "nest-purge-invoices-" + d.getFullYear() + pad2(d.getMonth()+1) + pad2(d.getDate()) + ".json";
+}
+function downloadBackup(){
+  if(!invoices.length){ toast("There is nothing to back up yet."); return; }
+  try{
+    var blob = new Blob([backupText()], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = backupName();
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+    toast("Backup downloaded.");
+  }catch(e){ copyBackup(); }
+}
+function copyBackup(){
+  var text = backupText();
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast("Backup copied. Paste it somewhere safe."); })
+      .catch(function(){ showBackupFallback(text); });
+  } else showBackupFallback(text);
+}
+function showBackupFallback(text){
+  var box = document.getElementById("restoreBox");
+  if(box){ box.value = text; box.select(); toast("Copy the text in the box and keep it safe."); }
+}
+function restoreBackup(){
+  var box = document.getElementById("restoreBox");
+  if(!box || !box.value.trim()){ toast("Paste a backup into the box first."); return; }
+  var data;
+  try{ data = JSON.parse(box.value); }
+  catch(e){ toast("That is not a valid backup."); return; }
+  var incoming = Array.isArray(data) ? data : (data && Array.isArray(data.invoices) ? data.invoices : null);
+  if(!incoming){ toast("That backup has no invoices in it."); return; }
+  confirmAction("Restore " + incoming.length + (incoming.length===1?" invoice?":" invoices?"),
+    "Invoices with the same number are replaced; everything else is added to what is already here.",
+    "Restore", function(){
+      var byNum = {};
+      invoices.forEach(function(i,k){ byNum[i.number] = k; });
+      incoming.forEach(function(inv){
+        if(!inv || !inv.number) return;
+        inv.id = inv.id || uid();
+        if(byNum[inv.number] !== undefined) invoices[byNum[inv.number]] = inv;
+        else { invoices.push(inv); byNum[inv.number] = invoices.length - 1; }
+      });
+      save(KEY_INV, invoices);
+      if(data && data.settings && !Array.isArray(data)) settings = Object.assign({}, DEFAULT_SETTINGS, data.settings);
+      save(KEY_SET, settings);
+      applyTheme();
+      toast("Backup restored.");
+      go("invoices");
+    });
+}
+
+/* ---------- start ---------- */
+applyTheme();
+buildNav();
+render();
+
+if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
+}
+})();
+</script>
+</body>
+</html>
