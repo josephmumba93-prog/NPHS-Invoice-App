@@ -245,6 +245,7 @@ table.items .kind{font-size:10px; letter-spacing:.1em; color:#0A6B47; display:bl
 .doc-sum td{padding:6px 0}
 .doc-sum td:last-child{text-align:right; font-variant-numeric:tabular-nums; padding-left:28px}
 .doc-sum .grand td{border-top:2px solid #0A6B47; padding-top:10px; font-size:17px; font-weight:700; color:#0A6B47}
+.doc-sum .sum-line td{border-bottom:3px solid #0A6B47; padding-bottom:9px}
 .doc-notes{margin-top:34px; display:flex; gap:36px; font-size:11.5px; color:#44584F}
 .doc-notes .block{flex:1}
 .doc-notes .lab{font-size:10px; letter-spacing:.18em; color:#0A6B47; margin-bottom:6px; font-weight:600}
@@ -866,7 +867,7 @@ function docHtml(inv){
       '<th class="r" style="width:110px">Unit price</th><th class="r" style="width:120px">Amount</th>'+
     '</tr></thead><tbody>'+rows+'</tbody></table>'+
     '<div class="doc-sum"><table><tbody>'+
-      '<tr><td>Subtotal</td><td>'+esc(money(total))+'</td></tr>'+
+      '<tr class="sum-line"><td>Subtotal</td><td>'+esc(money(total))+'</td></tr>'+
     '</tbody></table></div>'+
     '<div class="doc-notes">'+
       (inv.terms ? '<div class="block"><div class="lab">TERMS &amp; INSTRUCTIONS</div><p>'+esc(inv.terms)+'</p></div>' : '')+
