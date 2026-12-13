@@ -860,8 +860,6 @@ function docHtml(inv){
       '<div class="block"><div class="lab">BILL TO</div>'+
         '<div class="name">'+esc(inv.client.name || "—")+'</div>'+
         (bill.length ? '<div class="det">'+bill.join("<br>")+'</div>' : '')+'</div>'+
-      '<div class="block"><div class="lab">AMOUNT DUE</div>'+
-        '<div class="name" style="font-size:22px;color:#0A6B47">'+esc(money(total))+'</div></div>'+
     '</div>'+
     '<table class="items"><thead><tr>'+
       '<th>Description</th><th class="r" style="width:70px">Qty</th>'+
@@ -869,7 +867,6 @@ function docHtml(inv){
     '</tr></thead><tbody>'+rows+'</tbody></table>'+
     '<div class="doc-sum"><table><tbody>'+
       '<tr><td>Subtotal</td><td>'+esc(money(total))+'</td></tr>'+
-      '<tr class="grand"><td>Total due</td><td>'+esc(money(total))+'</td></tr>'+
     '</tbody></table></div>'+
     '<div class="doc-notes">'+
       (inv.terms ? '<div class="block"><div class="lab">TERMS &amp; INSTRUCTIONS</div><p>'+esc(inv.terms)+'</p></div>' : '')+
