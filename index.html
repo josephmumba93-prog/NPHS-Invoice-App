@@ -985,9 +985,6 @@ function docHtml(inv){
   }).join("");
 
   var q = isQuote(inv);
-  var acceptNote = "Sign and return this quotation, or confirm by phone or WhatsApp" +
-    (settings.phone ? " on " + settings.phone : "") +
-    ". We will then schedule the work and issue an invoice.";
 
   return '<div class="sheet">'+
     '<div class="wm" aria-hidden="true"><img src="'+LOGO+'" alt=""><span>Nest Purge Hygiene Services</span></div>'+
@@ -1018,8 +1015,8 @@ function docHtml(inv){
     '</tbody></table></div>'+
     '<div class="doc-notes">'+
       (inv.terms ? '<div class="block"><div class="lab">'+(q?'TERMS &amp; CONDITIONS':'TERMS &amp; INSTRUCTIONS')+'</div><p>'+esc(inv.terms)+'</p></div>' : '')+
-      (q ? '<div class="block"><div class="lab">TO ACCEPT THIS QUOTATION</div><p>'+esc(acceptNote)+'</p></div>'
-         : (settings.payTo ? '<div class="block"><div class="lab">PAYMENT DETAILS</div><p>'+esc(settings.payTo)+'</p></div>' : ''))+
+      (!q && settings.payTo ? '<div class="block"><div class="lab">PAYMENT DETAILS</div><p>'+esc(settings.payTo)+'</p></div>'
+                            : '<div class="block"></div>')+
     '</div>'+
     '<div class="sign"><div>'+(q?'Prepared by, for ':'Served by, for ')+esc(settings.company)+'</div>'+
       '<div>'+(q?'Accepted by (client)':'Received by (client)')+'</div></div>'+
