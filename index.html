@@ -281,11 +281,15 @@ table.items .kind{font-size:10px; letter-spacing:.1em; color:#0A6B47; display:bl
   body{background:#fff}
   #app,#toast,.overlay{display:none !important}
   #printArea{display:block}
-  .sheet{width:auto; min-height:0; border:0; box-shadow:none; padding:0; margin:0}
+  .sheet{width:auto; min-height:0; border:0; box-shadow:none; padding:14mm; margin:0}
   .sheet-scroll{overflow:visible}
   .wm img{opacity:.06}
   .wm span{opacity:.08}
-  @page{size:A4; margin:14mm}
+  table.items tbody tr{break-inside:avoid}
+  .doc-sum,.doc-notes,.sign{break-inside:avoid}
+  table.items{margin-top:-6mm}
+  table.items thead th{border-top:12mm solid transparent; background-clip:padding-box}
+  @page{size:A4; margin:0}
 }
 
 /* ---------- mobile ---------- */

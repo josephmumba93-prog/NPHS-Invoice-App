@@ -1,6 +1,6 @@
 /* Nest Purge Invoicing — offline shell.
    Bump CACHE when you upload a new index.html. */
-var CACHE = "nphs-invoicing-v2";
+var CACHE = "nphs-invoicing-v3";
 var SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon.png"
